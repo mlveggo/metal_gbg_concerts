@@ -1,5 +1,6 @@
 """Every site is parsed from a saved page and compared with the expected events."""
-import json, pathlib, unittest
+import datetime, json, pathlib, re, unittest
+from unittest import mock
 
 from gigs.sites import load_sites, validate
 
@@ -24,7 +25,10 @@ def _fixture_test(key, site):
         page, expected = FIXTURES / f"{key}.html", FIXTURES / f"{key}.json"
         if not page.exists() or not expected.exists():
             self.skipTest(f"no complete fixture, run: python -m gigs.check {key} --save")
-        events = validate(list(site.parse(page.read_text("utf-8"))))
+        html = page.read_text("utf-8")
+        saved = datetime.date.fromisoformat(re.match(r"<!-- saved (\S+) -->", html)[1])
+        with mock.patch("gigs.dates.today", return_value=saved):
+            events = validate(list(site.parse(html)))
         self.assertTrue(events)
         self.assertEqual(events, json.loads(expected.read_text("utf-8")))
     return test

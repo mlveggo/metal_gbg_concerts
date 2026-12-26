@@ -6,6 +6,8 @@ A site module defines NAME and either
 It may define enabled() -> bool, for example to require an API key.
 
 An event is a dict with date (YYYY-MM-DD), title, artists, venue, city, url and text.
+gigs/text.py and gigs/dates.py have helpers for splitting titles into artists and for
+dates without a year.
 """
 import datetime, importlib, pkgutil
 

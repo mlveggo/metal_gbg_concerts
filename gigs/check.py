@@ -1,9 +1,11 @@
 """Try one site: python -m gigs.check pustervik [--save]
 
 --save stores the page as a test fixture, plus the parsed events as the expected result.
+The first line of the page records the date, which sites without a year in their dates need.
 """
 import argparse, json, pathlib
 
+from . import dates
 from .sites import download, fetch_site, load_sites, validate
 
 FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -25,7 +27,8 @@ def main():
     else:
         html = download(site)
         if args.save:
-            (FIXTURES / f"{args.site}.html").write_text(html, "utf-8")
+            (FIXTURES / f"{args.site}.html").write_text(
+                f"<!-- saved {dates.today()} -->\n{html}", "utf-8")
         events = validate(list(site.parse(html)))
         if args.save and events:
             (FIXTURES / f"{args.site}.json").write_text(

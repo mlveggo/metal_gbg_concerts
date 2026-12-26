@@ -1,0 +1,47 @@
+[
+ {
+  "date": "2027-01-13",
+  "title": "Karaoke Quiz",
+  "artists": [
+   "Karaoke Quiz"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/karaoke-quiz-jan-27",
+  "text": "Quiz"
+ },
+ {
+  "date": "2027-01-16",
+  "title": "Genom Natten",
+  "artists": [
+   "Genom Natten",
+   "Iben"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/genom-natten-2026",
+  "text": "pop"
+ },
+ {
+  "date": "2027-02-04",
+  "title": "Floor Jansen",
+  "artists": [
+   "Floor Jansen"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/floor-jansen",
+  "text": "Metal Rock"
+ },
+ {
+  "date": "2027-05-12",
+  "title": "Bill Callahan - Stora Teatern",
+  "artists": [
+   "Bill Callahan - Stora Teatern"
+  ],
+  "venue": "Stora Teatern",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/bill-callahan-stora-teatern",
+  "text": "Folk Indie"
+ }
+]
