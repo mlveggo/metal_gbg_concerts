@@ -1,0 +1,49 @@
+[
+ {
+  "date": "2026-12-26",
+  "title": "MILK POEM",
+  "artists": [
+   "MILK POEM"
+  ],
+  "venue": "The Abyss",
+  "city": "Göteborg",
+  "url": "https://theabyss.se/event/milk-poem/",
+  "text": ""
+ },
+ {
+  "date": "2027-01-02",
+  "title": "BULLS ON PARADE + BINKL 182",
+  "artists": [
+   "BULLS ON PARADE",
+   "BINKL 182"
+  ],
+  "venue": "The Abyss",
+  "city": "Göteborg",
+  "url": "https://theabyss.se/event/bulls-on-parade-binkl-182/",
+  "text": ""
+ },
+ {
+  "date": "2027-01-23",
+  "title": "BLODMÄRKT + VE",
+  "artists": [
+   "BLODMÄRKT",
+   "VE"
+  ],
+  "venue": "The Abyss",
+  "city": "Göteborg",
+  "url": "https://theabyss.se/event/blodmarkt-ve/",
+  "text": ""
+ },
+ {
+  "date": "2027-02-28",
+  "title": "JUNEAU + KAZEA",
+  "artists": [
+   "JUNEAU",
+   "KAZEA"
+  ],
+  "venue": "The Abyss",
+  "city": "Göteborg",
+  "url": "https://theabyss.se/event/juneau-kazea/",
+  "text": ""
+ }
+]

@@ -1,23 +1,20 @@
-"""Generic venue scraper for pages that embed schema.org Event data."""
-import json, re
+"""Shared parser for pages that embed schema.org Event data."""
+import html as htmllib, json
 from html.parser import HTMLParser
 
-from .http import allowed, get_text
+from .text import clean, split_artists
 
 
 class _Page(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.blocks, self.feeds, self._in = [], [], False
+        self.blocks, self._in = [], False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        kind = a.get("type") or ""
-        if tag == "script" and kind == "application/ld+json":
+        if tag == "script" and a.get("type") == "application/ld+json":
             self._in = True
             self.blocks.append("")
-        elif tag == "link" and re.search("rss|atom|calendar", kind):
-            self.feeds.append(a.get("href"))
 
     def handle_data(self, data):
         if self._in:
@@ -41,7 +38,7 @@ def _walk(node):
             yield from _walk(v)
 
 
-def parse(html, venue, city, page_url):
+def parse_events(html, venue, city, page_url):
     page = _Page()
     page.feed(html)
     events = []
@@ -54,24 +51,14 @@ def parse(html, venue, city, page_url):
             performers = e.get("performer") or []
             performers = performers if isinstance(performers, list) else [performers]
             names = [p.get("name") for p in performers if isinstance(p, dict) and p.get("name")]
-            title = str(e.get("name", ""))
+            title = clean(str(e.get("name", "")))
             events.append({
                 "date": str(e["startDate"])[:10],
                 "title": title,
-                "artists": names or [t for t in re.split(r"\s+[+|/]\s+", title) if t],
+                "artists": names or split_artists(title),
                 "venue": venue,
                 "city": city,
                 "url": e.get("url") or page_url,
-                "text": str(e.get("description", "")),
+                "text": clean(htmllib.unescape(str(e.get("description", "")))),
             })
-    return events, page.feeds
-
-
-def fetch(source):
-    url = source["url"]
-    if not allowed(url):
-        raise RuntimeError("robots.txt does not allow " + url)
-    events, feeds = parse(get_text(url), source["venue"], source["city"], url)
-    if not events:
-        raise RuntimeError(f"no schema.org events at {url}; feeds found: {feeds or 'none'}")
     return events

@@ -1,0 +1,63 @@
+[
+ {
+  "date": "2027-01-13",
+  "title": "Karaoke Quiz",
+  "artists": [
+   "Karaoke Quiz"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/karaoke-quiz-jan-27",
+  "text": "Quiz",
+  "cancelled": false
+ },
+ {
+  "date": "2027-01-16",
+  "title": "Genom Natten",
+  "artists": [
+   "Genom Natten",
+   "Iben"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/genom-natten-2026",
+  "text": "pop",
+  "cancelled": false
+ },
+ {
+  "date": "2027-02-04",
+  "title": "Floor Jansen",
+  "artists": [
+   "Floor Jansen"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/floor-jansen",
+  "text": "Metal Rock",
+  "cancelled": false
+ },
+ {
+  "date": "2027-03-29",
+  "title": "KMFDM",
+  "artists": [
+   "KMFDM"
+  ],
+  "venue": "Pustervik",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/kmfdm-2",
+  "text": "Dance Synth",
+  "cancelled": true
+ },
+ {
+  "date": "2027-05-12",
+  "title": "Bill Callahan - Stora Teatern",
+  "artists": [
+   "Bill Callahan"
+  ],
+  "venue": "Stora Teatern",
+  "city": "Göteborg",
+  "url": "https://www.pustervik.nu/evenemang/bill-callahan-stora-teatern",
+  "text": "Folk Indie",
+  "cancelled": false
+ }
+]

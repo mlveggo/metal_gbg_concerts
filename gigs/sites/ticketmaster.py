@@ -1,8 +1,14 @@
 import os
 
-from .http import get_json
+from ..http import get_json
 
+NAME = "Ticketmaster"
+AGGREGATOR = True
 URL = "https://app.ticketmaster.com/discovery/v2/events.json"
+
+
+def enabled():
+    return bool(os.environ.get("TICKETMASTER_API_KEY"))
 
 
 def parse(data):
@@ -26,9 +32,7 @@ def parse(data):
 
 
 def fetch():
-    key = os.environ.get("TICKETMASTER_API_KEY")
-    if not key:
-        raise RuntimeError("TICKETMASTER_API_KEY is not set")
+    key = os.environ["TICKETMASTER_API_KEY"]
     events, page, pages = [], 0, 1
     while page < min(pages, 5):
         data = get_json(URL, {"apikey": key, "geoPoint": "u60", "radius": 50, "unit": "km",

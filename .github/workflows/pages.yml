@@ -31,7 +31,7 @@ jobs:
       - run: python -m gigs.build
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          TICKSTER_API_KEY: ${{ secrets.TICKSTER_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
