@@ -1,7 +1,7 @@
-import datetime, unittest
+import datetime, pathlib, tempfile, unittest
 from unittest import mock
 
-from gigs import dates, jsonld
+from gigs import check, dates, jsonld
 from gigs.build import dedupe
 from gigs.classify import classify
 from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
@@ -96,6 +96,18 @@ class Tests(unittest.TestCase):
         with (mock.patch("gigs.dates.today", return_value=datetime.date(2026, 12, 26)), mock.patch("time.sleep"),
               mock.patch("gigs.sites.download", side_effect=pages.__getitem__)):
             self.assertEqual([e["date"] for e in fetch_site(spelning)], ["2027-01-08", "2027-01-09"])
+
+    def test_save_replaces_the_whole_fixture(self):
+        row = ('<a class="event-open" href="https://x/a"><time datetime="2027-01-01"></time><h3>A</h3></a>')
+        with tempfile.TemporaryDirectory() as folder:
+            page, expected = (pathlib.Path(folder) / f"the_abyss.{x}" for x in ("html", "json"))
+            for html, has_events in ((row, True), ("new layout", False)):
+                with (mock.patch.object(check, "FIXTURES", pathlib.Path(folder)), mock.patch("builtins.print"),
+                      mock.patch.object(check, "download", return_value=html),
+                      mock.patch("sys.argv", ["check", "the_abyss", "--save"])):
+                    check.main()
+                self.assertIn(html, page.read_text("utf-8"))
+                self.assertEqual(expected.exists(), has_events)
 
     def test_split_artists(self):
         for title, artists in {

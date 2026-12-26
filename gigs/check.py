@@ -29,6 +29,8 @@ def main():
         if args.save:
             (FIXTURES / f"{args.site}.html").write_text(
                 f"<!-- saved {dates.today()} -->\n{html}", "utf-8")
+            # The old result does not belong to the new page, even if no events are found in it.
+            (FIXTURES / f"{args.site}.json").unlink(missing_ok=True)
         events = validate(list(site.parse(html)))
         if args.save and events:
             (FIXTURES / f"{args.site}.json").write_text(
