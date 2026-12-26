@@ -4,7 +4,7 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
 ## Setup
 1. Settings → Pages → Source: **GitHub Actions**.
-2. Settings → Secrets and variables → Actions: add `TICKETMASTER_API_KEY` and `LASTFM_API_KEY`.
+2. Settings → Secrets and variables → Actions: add `LASTFM_API_KEY`. `TICKETMASTER_API_KEY` is optional.
 3. Actions → *Scrape and deploy* → Run workflow.
 
 ## Tuning

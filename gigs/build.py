@@ -1,4 +1,4 @@
-import datetime, json, pathlib, re, zoneinfo
+import datetime, json, os, pathlib, re, zoneinfo
 
 from . import jsonld, ticketmaster
 from .classify import classify
@@ -24,7 +24,9 @@ def main():
     overrides = load(ROOT / "overrides.json", {})
     cache_file = ROOT / ".cache" / "tags.json"
     cache = load(cache_file, {})
-    sources = {"Ticketmaster": ticketmaster.fetch}
+    sources = {}
+    if os.environ.get("TICKETMASTER_API_KEY"):
+        sources["Ticketmaster"] = ticketmaster.fetch
     for s in load(ROOT / "sources.json", []):
         sources[s["venue"]] = lambda s=s: jsonld.fetch(s)
     try:
