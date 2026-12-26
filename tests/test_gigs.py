@@ -1,8 +1,9 @@
 import unittest
 
-from gigs import jsonld, ticketmaster
+from gigs import jsonld
 from gigs.build import dedupe
 from gigs.classify import classify
+from gigs.sites import ticketmaster, validate
 
 
 def event(artists, title="", text=""):
@@ -23,7 +24,8 @@ class Tests(unittest.TestCase):
     def test_jsonld(self):
         html = ('<script type="application/ld+json">{"@graph":[{"@type":"MusicEvent",'
                 '"name":"A + B","startDate":"2027-02-03T19:00"}]}</script>')
-        events, _ = jsonld.parse(html, "V", "Göteborg", "https://example.org")
+        events = jsonld.parse_events(html, "V", "Göteborg", "https://example.org")
+        validate(events)
         self.assertEqual(events[0]["artists"], ["A", "B"])
         self.assertEqual(events[0]["date"], "2027-02-03")
 

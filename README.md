@@ -9,8 +9,17 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
 ## Tuning
 - `overrides.json`: `{"Band name": true}` forces metal, `false` hides.
-- `sources.json`: venue pages with schema.org event data. The listed URLs are **not yet verified**;
-  check the run's warnings, and each site's terms.
+
+## Sites
+One file per site in `gigs/sites/`, picked up automatically. Add a file to add a site,
+delete it (and its fixtures) to remove one. See `gigs/sites/__init__.py` for the interface.
+
+    python -m gigs.check pustervik          # fetch live and print the events
+    python -m gigs.check pustervik --save   # also save page and result as a test fixture
+
+Check the saved `.json` against the real site before committing it: the test only proves
+that the parser still gives that result. It can't notice a site changing its layout; the
+daily run does that, by warning when a site returns no events.
 
 ## Local
     python -m unittest discover -s tests -t .

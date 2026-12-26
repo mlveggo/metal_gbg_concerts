@@ -1,23 +1,18 @@
-"""Generic venue scraper for pages that embed schema.org Event data."""
+"""Shared parser for pages that embed schema.org Event data."""
 import json, re
 from html.parser import HTMLParser
-
-from .http import allowed, get_text
 
 
 class _Page(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.blocks, self.feeds, self._in = [], [], False
+        self.blocks, self._in = [], False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        kind = a.get("type") or ""
-        if tag == "script" and kind == "application/ld+json":
+        if tag == "script" and a.get("type") == "application/ld+json":
             self._in = True
             self.blocks.append("")
-        elif tag == "link" and re.search("rss|atom|calendar", kind):
-            self.feeds.append(a.get("href"))
 
     def handle_data(self, data):
         if self._in:
@@ -41,7 +36,7 @@ def _walk(node):
             yield from _walk(v)
 
 
-def parse(html, venue, city, page_url):
+def parse_events(html, venue, city, page_url):
     page = _Page()
     page.feed(html)
     events = []
@@ -64,14 +59,4 @@ def parse(html, venue, city, page_url):
                 "url": e.get("url") or page_url,
                 "text": str(e.get("description", "")),
             })
-    return events, page.feeds
-
-
-def fetch(source):
-    url = source["url"]
-    if not allowed(url):
-        raise RuntimeError("robots.txt does not allow " + url)
-    events, feeds = parse(get_text(url), source["venue"], source["city"], url)
-    if not events:
-        raise RuntimeError(f"no schema.org events at {url}; feeds found: {feeds or 'none'}")
     return events

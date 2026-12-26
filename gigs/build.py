@@ -1,8 +1,8 @@
-import datetime, json, os, pathlib, re, zoneinfo
+import datetime, json, pathlib, re, zoneinfo
 
-from . import jsonld, ticketmaster
 from .classify import classify
 from .http import get_json
+from .sites import fetch_site, is_enabled, load_sites
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PREVIOUS = "https://mlveggo.github.io/metal_gbg_concerts/events.json"
@@ -24,11 +24,6 @@ def main():
     overrides = load(ROOT / "overrides.json", {})
     cache_file = ROOT / ".cache" / "tags.json"
     cache = load(cache_file, {})
-    sources = {}
-    if os.environ.get("TICKETMASTER_API_KEY"):
-        sources["Ticketmaster"] = ticketmaster.fetch
-    for s in load(ROOT / "sources.json", []):
-        sources[s["venue"]] = lambda s=s: jsonld.fetch(s)
     try:
         previous = get_json(PREVIOUS)["events"]
     except Exception:
@@ -36,9 +31,10 @@ def main():
 
     today = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm")).date().isoformat()
     events, status = [], {}
-    for name, fetch in sources.items():
+    for site in filter(is_enabled, load_sites().values()):
+        name = site.NAME
         try:
-            found = fetch()
+            found = fetch_site(site)
             status[name] = f"ok ({len(found)})"
         except Exception as e:
             found = [p for p in previous if p.get("source") == name]
