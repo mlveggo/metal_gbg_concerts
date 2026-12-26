@@ -4,11 +4,14 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
 ## Setup
 1. Settings → Pages → Source: **GitHub Actions**.
-2. Settings → Secrets and variables → Actions: add `LASTFM_API_KEY`. `TICKSTER_API_KEY`
-   (from developer.tickster.com) and `TICKETMASTER_API_KEY` are optional: those sites are skipped without them.
+2. Settings → Secrets and variables → Actions: `TICKSTER_API_KEY` (from
+   developer.tickster.com) and `TICKETMASTER_API_KEY` are optional: those sites are skipped without them.
 3. Actions → *Scrape and deploy* → Run workflow.
 
 ## Tuning
+- A gig is metal if its title or description says so, or if the artist's tags on MusicBrainz do.
+  Weaker signs, such as hard rock, make it a maybe. A maybe becomes metal if Wikidata lists the
+  artist as metal. Neither service needs a key.
 - `overrides.json`: `{"Band name": true}` forces metal, `false` hides.
 
 ## Sites

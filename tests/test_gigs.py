@@ -3,7 +3,7 @@ from unittest import mock
 
 from gigs import check, dates, jsonld
 from gigs.build import dedupe
-from gigs.classify import classify
+from gigs.classify import classify, genres_for, wikidata_genres
 from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
                         ticketmaster, tickster, validate)
 from gigs.text import split_artists, split_bill
@@ -14,8 +14,8 @@ def event(artists, title="", text="", venue="V"):
 
 
 class Tests(unittest.TestCase):
-    def check(self, e, tags=(), overrides={}):
-        return classify(e, overrides, {}, lookup=lambda a, c: list(tags))
+    def check(self, e, tags=(), overrides={}, genres=()):
+        return classify(e, overrides, {}, lookup=lambda a, c: list(tags), genres=lambda a, c: list(genres))
 
     def test_classify(self):
         self.assertEqual(self.check(event(["A"]), ["death metal", "swedish"]), "yes")
@@ -23,6 +23,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.check(event(["A"]), ["pop"]), "no")
         self.assertEqual(self.check(event(["A"], text="Doom night")), "yes")
         self.assertEqual(self.check(event(["A"]), ["metal"], {"a": False}), "no")
+        self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["power metal"]), "yes")
+        self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["hard rock"]), "maybe")
+        self.assertEqual(self.check(event(["A"], text="indie"), genres=["power metal"]), "no")
+
+    def test_wikidata(self):
+        def row(name, genre):
+            return {"name": {"value": name}, "genre": {"value": genre}}
+        rows = [row("HammerFall", "power metal"), row("HammerFall", "epic metal"), row("Hammerfall Tribute", "pop")]
+        with mock.patch("gigs.classify.get_json", return_value={"results": {"bindings": rows}}) as get:
+            self.assertEqual(wikidata_genres("Hammerfall"), ["epic metal", "power metal"])
+            wikidata_genres('A "B" and C')
+        self.assertIn(r'"A \"B\" & C" "A \"B\" and C"', get.call_args.args[1]["query"])
+        cache = {}
+        with mock.patch("gigs.classify.get_json", side_effect=OSError), mock.patch("builtins.print"):
+            self.assertEqual(genres_for("A", cache), [])
+        self.assertEqual(cache, {})  # so the next build tries again
 
     def test_jsonld(self):
         html = ('<script type="application/ld+json">{"@graph":[{"@type":"MusicEvent",'
@@ -127,6 +143,7 @@ class Tests(unittest.TestCase):
 
         self.assertEqual(split_bill("A, B (US) & C 4/2"), ["A", "B", "C"])
         self.assertEqual(split_bill("Prince Daddy & the Hyena + D"), ["Prince Daddy & the Hyena", "D"])
+        self.assertEqual(split_bill("Black & White Party med A & B"), ["A", "B"])
 
     def test_dates_without_year(self):
         day = datetime.date

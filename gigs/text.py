@@ -19,5 +19,6 @@ def split_artists(title):
 
 
 def split_bill(title):
-    """Also splits 'A, B & C', but not 'Prince Daddy & the Hyena'."""
+    """Also splits 'A, B & C' and 'Rock & Roll Party med A & B', but not 'Prince Daddy & the Hyena'."""
+    title = re.sub(r"^.*\smed\s+", "", title)
     return split_artists(re.sub(r",\s+|\s+&\s+(?!the\b)", " + ", title))
