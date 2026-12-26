@@ -1,8 +1,8 @@
 """Shared parser for pages that embed schema.org Event data."""
-import json
+import html as htmllib, json
 from html.parser import HTMLParser
 
-from .text import split_artists
+from .text import clean, split_artists
 
 
 class _Page(HTMLParser):
@@ -51,7 +51,7 @@ def parse_events(html, venue, city, page_url):
             performers = e.get("performer") or []
             performers = performers if isinstance(performers, list) else [performers]
             names = [p.get("name") for p in performers if isinstance(p, dict) and p.get("name")]
-            title = str(e.get("name", ""))
+            title = clean(str(e.get("name", "")))
             events.append({
                 "date": str(e["startDate"])[:10],
                 "title": title,
@@ -59,6 +59,6 @@ def parse_events(html, venue, city, page_url):
                 "venue": venue,
                 "city": city,
                 "url": e.get("url") or page_url,
-                "text": str(e.get("description", "")),
+                "text": clean(htmllib.unescape(str(e.get("description", "")))),
             })
     return events

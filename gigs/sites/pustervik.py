@@ -15,8 +15,6 @@ def parse(html):
     events = []
     for m in _RECORD.finditer(data):
         e, _ = json.JSONDecoder().raw_decode(data, m.start())
-        if e["isCancelled"]:
-            continue
         title, location = " ".join(e["title"].split()), e["location"] or ""
         events.append({
             "date": e["eventDate"],
@@ -27,5 +25,6 @@ def parse(html):
             "city": "Göteborg",
             "url": "https://www.pustervik.nu/evenemang/" + e["slug"],
             "text": " ".join([g["name"] for g in e["genre"]] + [e["excerpt"] or ""]).strip(),
+            "cancelled": e["isCancelled"],
         })
     return events

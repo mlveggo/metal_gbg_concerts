@@ -25,7 +25,7 @@ def main():
             ap.error("--save only works for sites with parse(html)")
         events = fetch_site(site)
     else:
-        html = download(site)
+        html = download(site.URL)
         if args.save:
             (FIXTURES / f"{args.site}.html").write_text(
                 f"<!-- saved {dates.today()} -->\n{html}", "utf-8")

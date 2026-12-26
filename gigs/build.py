@@ -1,4 +1,4 @@
-import datetime, json, pathlib, re, zoneinfo
+import datetime, difflib, json, pathlib, re, zoneinfo
 
 from .classify import classify
 from .http import get_json
@@ -12,12 +12,31 @@ def load(path, default):
     return json.loads(path.read_text("utf-8")) if path.exists() else default
 
 
-def dedupe(events):
-    seen = {}
-    for e in events:
-        key = (e["date"], re.sub(r"\W", "", e["artists"][0].casefold()) if e["artists"] else e["title"])
-        seen.setdefault(key, e)
-    return sorted(seen.values(), key=lambda e: (e["date"], e["title"]))
+def same_venue(a, b):
+    a, b = (re.sub(r"^the |\W", "", v.casefold()) for v in (a, b))
+    return a.startswith(b) or b.startswith(a)  # Monument, Monument 031
+
+
+def dedupe(events, aggregated=()):
+    """Merge events that share a date and an artist, allowing for typos.
+
+    The first one is kept, with the text of the others added for classify. Aggregated events
+    are also left out if the venue's own page has another one on that date.
+    """
+    by_date = {}
+    for i, e in enumerate([*events, *aggregated]):
+        names = [re.sub(r"^the |\W", "", a.casefold()) or a for a in e["artists"]]
+        for kept, kept_names in by_date.setdefault(e["date"], []):
+            if any(difflib.get_close_matches(n, kept_names, 1, 0.9) for n in names):
+                kept["text"] += " " + e["text"]
+                kept_names += names
+                break
+        else:
+            covered = i >= len(events) and any(
+                o["date"] == e["date"] and same_venue(o["venue"], e["venue"]) for o in events)
+            if not covered:
+                by_date[e["date"]].append((dict(e), names))
+    return sorted((e for day in by_date.values() for e, _ in day), key=lambda e: (e["date"], e["title"]))
 
 
 def main():
@@ -30,20 +49,25 @@ def main():
         previous = []
 
     today = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm")).date().isoformat()
-    events, status = [], {}
+    own, aggregated, status = [], [], {}
     for site in filter(is_enabled, load_sites().values()):
         name = site.NAME
         try:
             found = fetch_site(site)
             status[name] = f"ok ({len(found)})"
         except Exception as e:
-            found = [p for p in previous if p.get("source") == name]
+            # Their text is gone, so stand in for it to get the same verdict again.
+            found = [{**p, "text": "metal" if p["metal"] == "yes" else "hard rock"}
+                     for p in previous if p.get("source") == name]
             status[name] = f"failed, kept {len(found)}"
             print(f"::warning title={name}::{e}")
-        events += [{**f, "source": name} for f in found]
+        events = aggregated if getattr(site, "AGGREGATOR", False) else own
+        events += [{**f, "source": name} for f in found if f["date"] >= today]
 
     out = []
-    for e in dedupe([e for e in events if e["date"] >= today]):
+    for e in dedupe(own, aggregated):
+        if e.get("cancelled"):
+            continue
         verdict = classify(e, overrides, cache)
         if verdict != "no":
             out.append({**e, "metal": verdict, "text": ""})

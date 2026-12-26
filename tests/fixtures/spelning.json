@@ -1,0 +1,48 @@
+[
+ {
+  "date": "2027-01-08",
+  "title": "Imminence",
+  "artists": [
+   "Imminence"
+  ],
+  "venue": "Filmstudion",
+  "city": "Göteborg",
+  "url": "https://www.spelning.se/konsert/imminence-filmstudion-8-januari",
+  "text": "hard rock"
+ },
+ {
+  "date": "2027-02-04",
+  "title": "Taake & Svartkonst",
+  "artists": [
+   "Taake",
+   "Svartkonst"
+  ],
+  "venue": "Monument",
+  "city": "Göteborg",
+  "url": "https://www.spelning.se/konsert/taake-svartkonst-monument-4-februari",
+  "text": "hard rock"
+ },
+ {
+  "date": "2027-02-19",
+  "title": "The Abyss Festival (19–20 feb)",
+  "artists": [
+   "The Abyss Festival"
+  ],
+  "venue": "Gothenburg Film Studios",
+  "city": "Göteborg",
+  "url": "https://www.spelning.se/festival/the-abyss-festival",
+  "text": "hard rock"
+ },
+ {
+  "date": "2027-05-06",
+  "title": "Bokassa + The Crypt",
+  "artists": [
+   "Bokassa",
+   "The Crypt"
+  ],
+  "venue": "Monument",
+  "city": "Göteborg",
+  "url": "https://www.spelning.se/konsert/bokassa-the-crypt-monument-6-maj",
+  "text": "hard rock"
+ }
+]

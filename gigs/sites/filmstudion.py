@@ -43,3 +43,7 @@ def parse(html):
             }
             date += datetime.timedelta(days=1)
     return list(events.values())
+
+
+def describe(html):
+    return clean(html.split('<div class="coco-belt">', 1)[1].split('<div class="coco-page__footer')[0])

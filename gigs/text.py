@@ -3,6 +3,8 @@ import html, re
 
 _SEPARATOR = re.compile(r"\s+\+\s*|\s*\+\s+|\s+(?:[|/x×]|feat\.?)\s+", re.I)
 _SUPPORT = re.compile(r"^(?:special guests?|support)\b\s*:?\s*", re.I)
+# Tour name, venue, "slutsålt", country or date. Musicals keep theirs: "Viking" is also a band.
+_SUFFIX = re.compile(r"\s+[-–]\s(?!.*\bmusical\b).*|\s*\([^)]*\)$|\s+\d+/\d+$", re.I)
 
 
 def clean(markup):
@@ -12,6 +14,10 @@ def clean(markup):
 
 def split_artists(title):
     """'A (UK) + Support: B - Slutsålt' -> ['A', 'B']"""
-    title = re.sub(r"\s+[-–]\s+slutsålt\W*$", "", title, flags=re.I)
-    names = (_SUPPORT.sub("", re.sub(r"\s*\([^)]*\)$", "", part.strip())) for part in _SEPARATOR.split(title))
+    names = (_SUPPORT.sub("", _SUFFIX.sub("", part.strip())) for part in _SEPARATOR.split(title))
     return [n for n in names if n] or [title]
+
+
+def split_bill(title):
+    """Also splits 'A, B & C', but not 'Prince Daddy & the Hyena'."""
+    return split_artists(re.sub(r",\s+|\s+&\s+(?!the\b)", " + ", title))

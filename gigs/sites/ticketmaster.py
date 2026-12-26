@@ -3,6 +3,7 @@ import os
 from ..http import get_json
 
 NAME = "Ticketmaster"
+AGGREGATOR = True
 URL = "https://app.ticketmaster.com/discovery/v2/events.json"
 
 

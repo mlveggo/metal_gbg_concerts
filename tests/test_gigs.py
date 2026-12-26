@@ -4,12 +4,13 @@ from unittest import mock
 from gigs import dates, jsonld
 from gigs.build import dedupe
 from gigs.classify import classify
-from gigs.sites import ticketmaster, validate
-from gigs.text import split_artists
+from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
+                        ticketmaster, tickster, validate)
+from gigs.text import split_artists, split_bill
 
 
-def event(artists, title="", text=""):
-    return {"date": "2027-01-01", "title": title, "artists": artists, "text": text}
+def event(artists, title="", text="", venue="V"):
+    return {"date": "2027-01-01", "title": title, "artists": artists, "text": text, "venue": venue}
 
 
 class Tests(unittest.TestCase):
@@ -35,6 +36,67 @@ class Tests(unittest.TestCase):
         data = {"_embedded": {"events": [{"name": "X", "dates": {"start": {"localDate": "2027-01-02"}}}]}}
         self.assertEqual(next(ticketmaster.parse(data))["artists"], ["X"])
 
+    def test_tickster(self):
+        def item(**fields):
+            return {"name": "A + B", "startUtc": "2027-01-02T18:00:00Z", "state": "releasedForSale",
+                    "eventHierarchyType": "event", "infoUrl": "https://example.org",
+                    "description": {"markdown": "Doom"}, "venue": {"name": "V", "city": "Göteborg"}, **fields}
+        events = validate(list(tickster.parse({"items": [
+            item(),
+            item(startUtc="2027-01-02T23:30:00", state="cancelled"),  # half past midnight in Sweden
+            item(eventHierarchyType="production"),
+            item(startUtc=None),
+        ]})))
+        self.assertEqual([(e["date"], e["cancelled"]) for e in events], [("2027-01-02", False), ("2027-01-03", True)])
+        self.assertEqual((events[0]["artists"], events[0]["venue"], events[0]["text"]), (["A", "B"], "V", "Doom"))
+
+    def test_gotevent(self):
+        events = validate(list(gotevent.parse({"teaserCards": {"$values": [{
+            "title": "Heilung", "eventStartDate": "2027-11-12T19:30:00.0000000", "arena": "Scandinavium",
+            "arenaInfo": {"city": "Göteborg"}, "toPageUrl": {"url": "/evenemang/heilung/"}, "shortBody": None}]}})))
+        self.assertEqual(events, [{
+            "date": "2027-11-12", "title": "Heilung", "artists": ["Heilung"], "venue": "Scandinavium",
+            "city": "Göteborg", "url": "https://gotevent.se/evenemang/heilung/", "text": ""}])
+
+    def test_partille_arena(self):
+        def item(title, dates, cancelled=False):
+            return {"Headline": title, "EventDates": dates, "IsCancelled": cancelled, "Url": "/event/x/", "Ingress": None}
+        with mock.patch("gigs.dates.today", return_value=datetime.date(2026, 12, 26)):
+            events = validate(list(partille_arena.parse([
+                item("Megaloppis", "26 dec."),
+                item("Manowar", "15 mars - 14 mars"),  # as on the site
+                item("The Human League", "9 juni", True),
+                item("Viking - A Live Action Musical", "29 jan."),
+            ])))
+        self.assertEqual([e["date"] for e in events], ["2026-12-26", "2027-03-15", "2027-06-09", "2028-01-29"])
+        self.assertEqual([e["cancelled"] for e in events], [False, False, True, False])
+
+    def test_descriptions(self):
+        self.assertEqual(the_abyss.describe(
+            '<div class="detail-content content-page"><p>Doom <b>&amp;</b> gloom</p></div>'
+            '<aside class="related">Metal</aside>'), "Doom & gloom")
+        self.assertEqual(filmstudion.describe(
+            '<div class="coco-belt"><p>Doom</p></div><div class="coco-page__footer"><div class="coco-belt">Metal'), "Doom")
+
+    def test_fetch_follows_pages_and_descriptions(self):
+        def row(name, date):
+            return (f'<article class="event-row"><a class="event-open" href="https://x/{name}">'
+                    f'<time datetime="{date}"></time><h3>{name}</h3></a></article>')
+        pages = {the_abyss.URL: row("Old", "2026-12-25") + row("A", "2027-01-01") + row("Gone", "2027-01-02"),
+                 "https://x/A": '<div class="detail-content">Doom</div><aside>', "https://x/Gone": "moved"}
+        with (mock.patch("gigs.dates.today", return_value=datetime.date(2026, 12, 26)), mock.patch("time.sleep"),
+              mock.patch("builtins.print"), mock.patch("gigs.sites.download", side_effect=pages.__getitem__)):
+            self.assertEqual([e["text"] for e in fetch_site(the_abyss)], ["", "Doom", ""])
+
+        def page(day, link):
+            return (f'<span class="inline-block x">{day}</span><a href="/konsert/a"><span class="truncate font-medium">'
+                    f'A</span><span class="min-w-0 truncate">V</span></a>{link}')
+        pages = {spelning.URL: page("fre 8 jan", '<a href="/goteborg/metal?page=2" rel="next">'),
+                 spelning.URL + "?page=2": page("lör 9 jan", '<a href="/goteborg/metal" rel="prev">')}
+        with (mock.patch("gigs.dates.today", return_value=datetime.date(2026, 12, 26)), mock.patch("time.sleep"),
+              mock.patch("gigs.sites.download", side_effect=pages.__getitem__)):
+            self.assertEqual([e["date"] for e in fetch_site(spelning)], ["2027-01-08", "2027-01-09"])
+
     def test_split_artists(self):
         for title, artists in {
             "A + B | C x D": ["A", "B", "C", "D"],
@@ -43,10 +105,16 @@ class Tests(unittest.TestCase):
             "A feat. B - SLUTSÅLT": ["A", "B"],
             "City Saints + support (Fred)": ["City Saints"],
             "Axel & Max": ["Axel & Max"],
+            "A – The Big Tour": ["A"],
+            "Viking - A Live Action Musical": ["Viking - A Live Action Musical"],
+            "The Abyss Festival (19–20 feb)": ["The Abyss Festival"],
             "": [""],
         }.items():
             with self.subTest(title=title):
                 self.assertEqual(split_artists(title), artists)
+
+        self.assertEqual(split_bill("A, B (US) & C 4/2"), ["A", "B", "C"])
+        self.assertEqual(split_bill("Prince Daddy & the Hyena + D"), ["Prince Daddy & the Hyena", "D"])
 
     def test_dates_without_year(self):
         day = datetime.date
@@ -61,6 +129,17 @@ class Tests(unittest.TestCase):
 
     def test_dedupe(self):
         self.assertEqual(len(dedupe([event(["A B"]), event(["a-b"])])), 1)
+        own = [event(["Stratovarious", "X"], venue="Monument 031"), event(["Y"], venue="Pustervik")]
+        merged = dedupe(own, [
+            event(["Stratovarius"], text="metal", venue="Monument"),  # misspelt by the venue
+            event(["The Y"], venue="Moved"),
+            event(["Someone else"], venue="Monument"),  # the venue knows better
+            event(["Z"], venue="Elsewhere"),
+            event(["Q"], venue="Elsewhere"),
+        ])
+        self.assertEqual([e["artists"] for e in merged], [["Stratovarious", "X"], ["Y"], ["Z"], ["Q"]])
+        self.assertIn("metal", merged[0]["text"])
+        self.assertEqual(own[0]["text"], "")
 
 
 if __name__ == "__main__":
