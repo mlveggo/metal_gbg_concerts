@@ -7,35 +7,49 @@
  body{font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee;max-width:40rem;margin:auto;padding:1rem}
  a{color:#ff6b5b} li{margin-bottom:.8rem} ul{list-style:none;padding:0} small{color:#999}
  input[type=search]{width:100%;padding:.6rem;box-sizing:border-box;font:inherit}
+ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem 1rem;margin:1rem 0}
+ h1{margin:0}
+ #updated{border:1px solid #ff6b5b;border-radius:1rem;padding:.1rem .7rem;font-size:.85rem;white-space:nowrap}
+ .maybe{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#c4aca8}
+ .new{background:#ff6b5b;color:#111;border-radius:.3rem;padding:.05rem .4rem;margin-left:.5rem;font-size:.7rem;font-weight:700;text-transform:uppercase}
 </style>
-<h1>Metal gigs in Gothenburg</h1>
+<header><h1>Metal gigs in Gothenburg</h1><span id="updated" hidden></span></header>
 <input type="search" id="q" placeholder="Filter by band or venue">
-<label><input type="checkbox" id="maybe"> Include maybes</label>
+<small>Titles in <span class="maybe">this style</span> are maybes: hard rock and the like, or not sure.</small>
 <ul id="list"></ul>
 <small id="info"></small>
 <script>
 const el = id => document.getElementById(id);
-let events = [];
+let events = [], lastUpdate = "";
 function draw() {
   const q = el("q").value.toLowerCase();
   el("list").replaceChildren(...events
-    .filter(e => (e.metal === "yes" || el("maybe").checked) &&
-                 `${e.title} ${e.artists.join(" ")} ${e.venue}`.toLowerCase().includes(q))
+    .filter(e => `${e.title} ${e.artists.join(" ")} ${e.venue}`.toLowerCase().includes(q))
     .map(e => {
       const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
       a.textContent = e.title;
       if (/^https?:\/\//.test(e.url)) a.href = e.url;
+      if (e.metal === "maybe") a.className = "maybe";
       s.textContent = `${e.date} · ${e.venue}${e.metal === "maybe" ? " · maybe" : ""} · via ${e.source}`;
-      li.append(a, document.createElement("br"), s);
+      li.append(a);
+      if (e.added && e.added === lastUpdate) {
+        const tag = document.createElement("span");
+        tag.className = "new";
+        tag.textContent = "new";
+        li.append(tag);
+      }
+      li.append(document.createElement("br"), s);
       return li;
     }));
 }
 fetch("events.json").then(r => r.json()).then(d => {
   events = d.events;
-  el("info").textContent = `Updated ${d.updated}. ` +
-    Object.entries(d.sources).map(([k, v]) => `${k}: ${v}`).join(", ");
+  lastUpdate = d.updated.slice(0, 10);
+  el("updated").textContent = "Updated " + d.updated.slice(0, 16).replace("T", " at ");  // Swedish time
+  el("updated").hidden = false;
+  el("info").textContent = Object.entries(d.sources).map(([k, v]) => `${k}: ${v}`).join(", ");
   draw();
 }).catch(() => el("info").textContent = "Could not load the list.");
-el("q").oninput = el("maybe").onchange = draw;
+el("q").oninput = draw;
 </script>
 </html>

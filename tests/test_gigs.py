@@ -1,8 +1,8 @@
-import datetime, pathlib, tempfile, unittest
+import datetime, json, pathlib, tempfile, unittest
 from unittest import mock
 
-from gigs import check, dates, jsonld
-from gigs.build import dedupe
+from gigs import build, check, dates, jsonld
+from gigs.build import dedupe, set_added
 from gigs.classify import classify, genres_for, wikidata_genres
 from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
                         ticketmaster, tickster, validate)
@@ -169,6 +169,46 @@ class Tests(unittest.TestCase):
         self.assertEqual([e["artists"] for e in merged], [["Stratovarious", "X"], ["Y"], ["Z"], ["Q"]])
         self.assertIn("metal", merged[0]["text"])
         self.assertEqual(own[0]["text"], "")
+
+    def test_added(self):
+        previous = [{**event(["The A", "B"]), "added": "2026-12-20"}, event(["C"]),
+                    {**event(["D"]), "date": "2027-01-02", "added": "2026-12-20"}]
+        events = [event(["A"]), event(["C"]), event(["D"])]  # D is on another day now
+        set_added(events, previous, "2026-12-27")
+        self.assertEqual([e["added"] for e in events], ["2026-12-20", "", "2026-12-27"])
+        set_added(events, [], "2026-12-27")
+        self.assertEqual([e["added"] for e in events], ["2026-12-27"] * 3)
+
+    def test_build_with_empty_previous_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "site").mkdir()
+            gig = {**event(["A"], title="A"), "date": "9999-01-01"}
+            with (mock.patch.object(build, "ROOT", root),
+                  mock.patch.object(build, "get_json", return_value={"events": []}),
+                  mock.patch.object(build, "load_sites", return_value={"test": the_abyss}),
+                  mock.patch.object(build, "fetch_site", return_value=[gig]),
+                  mock.patch.object(build, "classify", return_value="yes"),
+                  mock.patch("builtins.print")):
+                build.main()
+            output = json.loads((root / "site" / "events.json").read_text("utf-8"))
+            self.assertEqual(output["events"][0]["added"], output["updated"][:10])
+
+    def test_build_without_previous_list_does_not_publish(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "site").mkdir()
+            output = root / "site" / "events.json"
+            output.write_text("existing output", "utf-8")
+            for result, error in ((OSError("fetch failed"), OSError), ({"events": None}, ValueError)):
+                with (self.subTest(result=result), mock.patch.object(build, "ROOT", root),
+                      mock.patch.object(build, "get_json", side_effect=result if isinstance(result, Exception) else None,
+                                        return_value=result),
+                      mock.patch.object(build, "load_sites") as sites):
+                    with self.assertRaises(error):
+                        build.main()
+                    sites.assert_not_called()
+                    self.assertEqual(output.read_text("utf-8"), "existing output")
 
 
 if __name__ == "__main__":
