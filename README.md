@@ -11,8 +11,9 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 ## Tuning
 - A gig is metal if its title or description says so, or if the artist's tags on MusicBrainz do.
   Weaker signs, such as hard rock, make it a maybe. A maybe becomes metal if Wikidata lists the
-  artist as metal. Neither service needs a key.
-- `overrides.json`: `{"Band name": true}` forces metal, `false` hides.
+  artist as metal, and is left out if hardly any of the genres there are near metal. Neither
+  service needs a key.
+- `overrides.json`: `{"Band name": true}` forces metal, `"maybe"` keeps it as a maybe, `false` hides.
 
 ## Sites
 One file per site in `gigs/sites/`, picked up automatically. Add a file to add a site,
@@ -31,7 +32,7 @@ Tickster, Ticketmaster) are tested with small samples in `tests/test_gigs.py`.
 
 A gig found on several sites is listed once, from the venue's own page if there is one.
 MetalCentral and spelning.se cover venues without a file of their own, and their lists also
-help recognise metal: what they list is at least a maybe.
+help recognise metal: what they list is a maybe, unless Wikidata says otherwise.
 
 Left out, checked in December 2026:
 - Eventim, Songkick and Bandsintown: their terms forbid automated collection.

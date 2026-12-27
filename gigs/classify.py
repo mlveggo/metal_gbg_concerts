@@ -5,6 +5,7 @@ from .http import get_json
 
 STRONG = re.compile(r"metal(?!\s*free)|metalcore|deathcore|grindcore|\bdoom\b|\bthrash\b|\bdjent\b", re.I)
 WEAK = re.compile(r"hard ?rock|hardcore|stoner|sludge|\bcrust\b|post-hardcore", re.I)
+NEAR = re.compile(WEAK.pattern + "|heavy psych|progressive rock|gothic rock", re.I)
 
 
 def musicbrainz_tags(artist):
@@ -64,7 +65,7 @@ def classify(event, overrides, cache, lookup=tags_for, genres=genres_for):
     override = {k.casefold(): v for k, v in overrides.items()}
     verdicts = [override[a.casefold()] for a in event["artists"] if a.casefold() in override]
     if verdicts:
-        return "yes" if any(verdicts) else "no"
+        return "yes" if True in verdicts else "maybe" if "maybe" in verdicts else "no"
     text = event["title"] + " " + event["text"]
     if STRONG.search(text):
         return "yes"
@@ -79,5 +80,10 @@ def classify(event, overrides, cache, lookup=tags_for, genres=genres_for):
     if not weak:
         return "no"
     # Only for a maybe, as an unknown local band can share its name with a metal band.
-    metal = any(STRONG.search(g) for artist in event["artists"] for g in genres(artist, cache))
-    return "yes" if metal else "maybe"
+    known = [genres(artist, cache) for artist in event["artists"]]
+    if any(STRONG.search(g) for found in known for g in found):
+        return "yes"
+    # Too far from metal if hardly any genre is near it: Bryan Adams has 1 in 9, ZZ Top 1 in 6.
+    # An unknown headliner stays a maybe.
+    near = [bool(NEAR.search(g)) for found in known for g in found]
+    return "no" if known[0] and sum(near) * 7 < len(near) else "maybe"

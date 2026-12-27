@@ -36,7 +36,7 @@ def parse(html):
             "venue": clean(card["venue"]),
             "city": "Göteborg",
             "url": urljoin(URL, m["url"]),
-            "text": "hard rock",  # the page covers both, so this is at least a maybe
+            "text": "hard rock",  # the page covers both, so this is a maybe
         })
     return events
 
