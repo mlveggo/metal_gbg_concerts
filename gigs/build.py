@@ -54,18 +54,17 @@ def set_added(events, previous, today):
         old = [p for p in previous if p["date"] == e["date"] and share_artist(names(e), names(p))]
         if old:
             e["added"] = old[0].get("added", "")
-        else:  # without a previous list there is no telling what is new
-            e["added"] = today if previous else ""
+        else:
+            e["added"] = today
 
 
 def main():
     overrides = load(ROOT / "overrides.json", {})
     cache_file = ROOT / ".cache" / "tags.json"
     cache = load(cache_file, {})
-    try:
-        previous = get_json(PREVIOUS)["events"]
-    except Exception:
-        previous = []
+    previous = get_json(PREVIOUS)["events"]
+    if not isinstance(previous, list):
+        raise ValueError("published events must be a list")
 
     now = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm"))
     today = now.date().isoformat()
