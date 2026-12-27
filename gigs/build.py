@@ -2,6 +2,7 @@ import datetime, difflib, json, pathlib, re, zoneinfo
 
 from .classify import classify
 from .http import get_json
+from .places import close, distance
 from .sites import fetch_site, is_enabled, load_sites
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -27,7 +28,7 @@ def share_artist(a, b):
 
 
 def dedupe(events, aggregated=()):
-    """Merge events that share a date and an artist, allowing for typos.
+    """Merge events that share a date and an artist, allowing for typos, in towns close to each other.
 
     The first one is kept, with the text of the others added for classify. Aggregated events
     are also left out if the venue's own page has another one on that date.
@@ -36,13 +37,14 @@ def dedupe(events, aggregated=()):
     for i, e in enumerate([*events, *aggregated]):
         e_names = names(e)
         for kept, kept_names in by_date.setdefault(e["date"], []):
-            if share_artist(e_names, kept_names):
+            if share_artist(e_names, kept_names) and close(e["city"], kept["city"]):
                 kept["text"] += " " + e["text"]
                 kept_names += e_names
                 break
         else:
             covered = i >= len(events) and any(
-                o["date"] == e["date"] and same_venue(o["venue"], e["venue"]) for o in events)
+                o["date"] == e["date"] and same_venue(o["venue"], e["venue"]) and close(o["city"], e["city"])
+                for o in events)
             if not covered:
                 by_date[e["date"]].append((dict(e), e_names))
     return sorted((e for day in by_date.values() for e, _ in day), key=lambda e: (e["date"], e["title"]))
@@ -51,7 +53,8 @@ def dedupe(events, aggregated=()):
 def set_added(events, previous, today):
     """Note the date each gig was first listed. The page tags those from the day of the last update."""
     for e in events:
-        old = [p for p in previous if p["date"] == e["date"] and share_artist(names(e), names(p))]
+        old = [p for p in previous if p["date"] == e["date"] and share_artist(names(e), names(p))
+               and close(e["city"], p["city"])]
         if old:
             e["added"] = old[0].get("added", "")
         else:
@@ -89,7 +92,10 @@ def main():
             continue
         verdict = classify(e, overrides, cache)
         if verdict != "no":
-            out.append({**e, "metal": verdict, "text": ""})
+            km = distance(e["city"])
+            if km is None:  # still listed, whatever distance is chosen on the page
+                print(f"::warning title=Unknown town::{e['city']} is not in gigs/places.py")
+            out.append({**e, "metal": verdict, "km": km, "text": ""})
     set_added(out, previous, today)
 
     cache_file.parent.mkdir(exist_ok=True)

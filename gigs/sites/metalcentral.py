@@ -1,12 +1,12 @@
 import re
 
+from ..places import TOWNS
 from ..text import clean, split_artists
 
 NAME = "MetalCentral"
 URL = "https://metalcentral.net/kommande-konserter"
 AGGREGATOR = True
 
-AREA = {"Göteborg", "Partille", "Mölndal", "Mölnlycke", "Kungälv", "Kungsbacka", "Lerum"}
 _GIG = re.compile(r"(\d\d)/(\d\d) - (.+) - ([^,]+), (.+)")  # 12/03 - Kamelot (Cyhra) - Göteborg, Filmstudion
 
 
@@ -17,7 +17,7 @@ def parse(html):
         if re.fullmatch(r"20\d\d", line):
             year = line
         gig = _GIG.search(line)
-        if not gig or gig[4] not in AREA:
+        if not gig or gig[4] not in TOWNS:
             continue
         day, month, title, city, venue = gig.groups()
         support = re.search(r"\(([^)]+)\)$", title)

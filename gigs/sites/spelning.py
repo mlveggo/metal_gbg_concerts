@@ -6,6 +6,11 @@ from ..text import clean, split_bill
 
 NAME = "spelning.se"
 URL = "https://www.spelning.se/goteborg/metal"
+# A city's page also lists gigs in the nearest towns, so the pages of those come first.
+URLS = [f"https://www.spelning.se/{town}/metal" for town in (
+    "molndal", "partille", "kungalv", "kungsbacka", "alingsas", "boras", "trollhattan", "varberg",
+    "uddevalla", "vanersborg", "ullared", "falkenberg", "lidkoping", "halmstad", "jonkoping", "skovde",
+    "varnamo", "stromstad")] + [URL]
 AGGREGATOR = True
 
 # A heading for each day, such as "fre 8 jan", then a card for each gig. A festival gets one
@@ -16,10 +21,12 @@ _ITEM = re.compile(
 _CARD = re.compile(
     r'<span class="truncate font-medium">(?P<title>.*?)</span>'
     r'.*?<span class="min-w-0 truncate">(?P<venue>.*?)</span>', re.S)
+_TOWN = re.compile(r"<title>Metal i ([^<(]+)")  # the next page adds "(sida 2)"
 _NEXT = re.compile(r'<a href="([^"]+)"[^>]* rel="next"')
 
 
 def parse(html):
+    town = clean(_TOWN.search(html)[1])
     events, date = [], None
     for m in _ITEM.finditer(html):
         if m["day"]:
@@ -34,7 +41,7 @@ def parse(html):
             "title": title,
             "artists": split_bill(title),
             "venue": clean(card["venue"]),
-            "city": "Göteborg",
+            "city": town,
             "url": urljoin(URL, m["url"]),
             "text": "hard rock",  # the page covers both, so this is a maybe
         })

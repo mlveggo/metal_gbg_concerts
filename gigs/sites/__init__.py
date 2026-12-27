@@ -2,7 +2,8 @@
 
 A site module defines NAME and either
   URL and parse(html) -> events     (the page is fetched for you, and the following ones
-                                     too if you define next_page(html) -> url or None), or
+                                     too if you define next_page(html) -> url or None,
+                                     and the pages in URLS instead if you define that), or
   fetch() -> events                 (for APIs).
 It may define enabled() -> bool, for example to require an API key, and AGGREGATOR = True if
 it lists gigs for several venues: when a gig is also on the venue's own page, that one is used.
@@ -49,12 +50,14 @@ def download(url):
 
 
 def parse_pages(site):
-    url = site.URL
-    while url:
-        html = download(url)
+    urls = list(getattr(site, "URLS", [site.URL]))
+    while urls:
+        html = download(urls.pop(0))
         yield from site.parse(html)
         url = site.next_page(html) if hasattr(site, "next_page") else None
         if url:
+            urls.insert(0, url)
+        if urls:
             time.sleep(1)
 
 
