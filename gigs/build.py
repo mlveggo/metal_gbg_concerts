@@ -76,7 +76,7 @@ def on_page_of(event, towns, all_towns):
 
 def main():
     overrides = load(ROOT / "overrides.json", {})
-    cache_file = ROOT / ".cache" / "tags.json"
+    cache_file = ROOT / ".cache" / "genres.json"
     cache = load(cache_file, {})
     previous = get_json(PREVIOUS)["events"]
     if not isinstance(previous, list):

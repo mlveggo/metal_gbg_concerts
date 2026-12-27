@@ -15,25 +15,22 @@ def event(artists, title="", text="", venue="V", city="Göteborg"):
 
 
 class Tests(unittest.TestCase):
-    def check(self, e, tags=(), overrides={}, genres=()):
-        return classify(e, overrides, {}, lookup=lambda a, c: list(tags), genres=lambda a, c: list(genres))
-
     def test_classify(self):
-        self.assertEqual(self.check(event(["A"]), ["death metal", "swedish"]), "yes")
-        self.assertEqual(self.check(event(["A"]), ["pop", "metal"]), "maybe")
-        self.assertEqual(self.check(event(["A"]), ["pop"]), "no")
-        self.assertEqual(self.check(event(["A"], text="Doom night")), "yes")
-        self.assertEqual(self.check(event(["A"]), ["metal"], {"a": False}), "no")
-        self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["power metal"]), "yes")
-        self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["hard rock"]), "maybe")
-        self.assertEqual(self.check(event(["A"], text="indie"), genres=["power metal"]), "no")
-        self.assertEqual(self.check(event(["A"]), overrides={"a": "maybe"}), "maybe")
+        def check(text="", genres=(), overrides={}):
+            return classify(event(["A"], text=text), overrides, {}, genres=lambda a, c: list(genres))
+        self.assertEqual(check("Doom night"), "yes")
+        self.assertEqual(check("Doom night", overrides={"a": False}), "no")
+        self.assertEqual(check("hard rock", ["power metal"]), "yes")
+        self.assertEqual(check("hard rock", ["hard rock"]), "maybe")
+        self.assertEqual(check("indie", ["power metal"]), "no")  # shares its name with a metal band
+        self.assertEqual(check(""), "no")
+        self.assertEqual(check("", overrides={"a": "maybe"}), "maybe")
+        self.assertEqual(check("", overrides={"a": True}), "yes")
 
     def test_too_far_from_metal(self):
         def check(*genres):
             known = dict(zip("AB", genres))
-            return classify(event(list(known), text="hard rock"), {}, {},
-                            lookup=lambda a, c: [], genres=lambda a, c: known[a])
+            return classify(event(list(known), text="hard rock"), {}, {}, genres=lambda a, c: known[a])
         self.assertEqual(check(["pop-punk"]), "no")
         self.assertEqual(check(["pop rock"] * 8 + ["hard rock"]), "no")
         self.assertEqual(check(["blues rock"] * 5 + ["hard rock"]), "maybe")
