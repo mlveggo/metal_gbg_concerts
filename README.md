@@ -9,8 +9,8 @@ Upcoming metal gigs within 150 km of Gothenburg, rebuilt daily by GitHub Actions
   in a paler italic style.
 - The badge at the top says when the list was last updated, in Swedish time.
 - Gigs first listed on the day of the last update are tagged "new".
-- The slider sets how far from Gothenburg to look, from 30 to 150 km in a straight line. The browser
-  remembers it. Gigs outside Gothenburg show their town and distance.
+- The slider sets how far from Gothenburg to look, from 25 to 150 km in a straight line, in steps of
+  25. The browser remembers it. Gigs outside Gothenburg show their town and distance.
 - The search box filters by band, venue or town. How each site's last update went is at the bottom.
 
 ## Updates
