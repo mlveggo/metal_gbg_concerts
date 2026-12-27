@@ -4,6 +4,8 @@ A site module defines NAME and either
   URL and parse(html) -> events     (the page is fetched for you, and the following ones
                                      too if you define next_page(html) -> url or None), or
   fetch() -> events                 (for APIs).
+URLS, a dict of {town: url}, can be added for a site with a page for each town. If some of the
+towns fail, the others are still updated.
 It may define enabled() -> bool, for example to require an API key, and AGGREGATOR = True if
 it lists gigs for several venues: when a gig is also on the venue's own page, that one is used.
 
@@ -22,6 +24,18 @@ from .. import dates
 from ..http import get_text, require_allowed
 
 FIELDS = {"date", "title", "artists", "venue", "city", "url", "text"}
+
+
+class PartlyFailed(Exception):
+    """Some towns failed. Has the events of the others, and the names of the failed ones."""
+
+    def __init__(self, events, errors):
+        super().__init__(describe_errors(errors))
+        self.events, self.towns = events, list(errors)
+
+
+def describe_errors(errors):
+    return "; ".join(f"{town}: {error}" for town, error in errors.items())
 
 
 def load_sites():
@@ -48,8 +62,7 @@ def download(url):
     return get_text(url)
 
 
-def parse_pages(site):
-    url = site.URL
+def parse_pages(site, url):
     while url:
         html = download(url)
         yield from site.parse(html)
@@ -58,13 +71,34 @@ def parse_pages(site):
             time.sleep(1)
 
 
+def parse_towns(site):
+    events, errors = [], {}
+    for town, url in site.URLS.items():
+        try:
+            events += validate(list(parse_pages(site, url)))
+        except Exception as e:
+            errors[town] = e
+            if len(errors) == 3:  # the site itself is probably down
+                raise RuntimeError(describe_errors(errors))
+        time.sleep(1)
+    return events, errors
+
+
 def fetch_site(site):
-    events = list(site.fetch() if hasattr(site, "fetch") else parse_pages(site))
+    errors = {}
+    if hasattr(site, "fetch"):
+        events = list(site.fetch())
+    elif hasattr(site, "URLS"):
+        events, errors = parse_towns(site)
+    else:
+        events = list(parse_pages(site, site.URL))
     if not events:
-        raise RuntimeError("no events found")
+        raise RuntimeError(describe_errors(errors) or "no events found")
     validate(events)
     if hasattr(site, "describe"):
         add_descriptions(site, [e for e in events if e["date"] >= dates.today().isoformat()])
+    if errors:
+        raise PartlyFailed(events, errors)
     return events
 
 

@@ -57,5 +57,17 @@
   "city": "Mölnlycke",
   "url": "https://metalcentral.net/kommande-konserter",
   "text": "hard rock"
+ },
+ {
+  "date": "2027-03-05",
+  "title": "Tim \"Ripper\" Owens (Who On Earth)",
+  "artists": [
+   "Tim \"Ripper\" Owens",
+   "Who On Earth"
+  ],
+  "venue": "Klubb Hades",
+  "city": "Borås",
+  "url": "https://metalcentral.net/kommande-konserter",
+  "text": "hard rock"
  }
 ]

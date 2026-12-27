@@ -11,10 +11,13 @@
  h1{margin:0}
  #updated{border:1px solid #ff6b5b;border-radius:1rem;padding:.1rem .7rem;font-size:.85rem;white-space:nowrap}
  .maybe{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#c4aca8}
+ label{display:block;margin:1rem 0 .5rem} input[type=range]{width:100%;margin:.3rem 0;accent-color:#ff6b5b}
  .new{background:#ff6b5b;color:#111;border-radius:.3rem;padding:.05rem .4rem;margin-left:.5rem;font-size:.7rem;font-weight:700;text-transform:uppercase}
 </style>
 <header><h1>Metal gigs in Gothenburg</h1><span id="updated" hidden></span></header>
-<input type="search" id="q" placeholder="Filter by band or venue">
+<input type="search" id="q" placeholder="Filter by band, venue or town">
+<label>Within <span id="within">25 km of Gothenburg</span>
+<input type="range" id="km" min="25" max="150" step="25" value="25"></label>
 <small>Titles in <span class="maybe">this style</span> are maybes: hard rock and the like, or not sure.</small>
 <ul id="list"></ul>
 <small id="info"></small>
@@ -22,25 +25,27 @@
 const el = id => document.getElementById(id);
 let events = [], lastUpdate = "";
 function draw() {
-  const q = el("q").value.toLowerCase();
-  el("list").replaceChildren(...events
-    .filter(e => `${e.title} ${e.artists.join(" ")} ${e.venue}`.toLowerCase().includes(q))
-    .map(e => {
-      const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
-      a.textContent = e.title;
-      if (/^https?:\/\//.test(e.url)) a.href = e.url;
-      if (e.metal === "maybe") a.className = "maybe";
-      s.textContent = `${e.date} · ${e.venue}${e.metal === "maybe" ? " · maybe" : ""} · via ${e.source}`;
-      li.append(a);
-      if (e.added && e.added === lastUpdate) {
-        const tag = document.createElement("span");
-        tag.className = "new";
-        tag.textContent = "new";
-        li.append(tag);
-      }
-      li.append(document.createElement("br"), s);
-      return li;
-    }));
+  const q = el("q").value.toLowerCase(), km = Number(el("km").value);
+  const shown = events.filter(e => e.km <= km  // null, for an unknown town, is always shown
+    && `${e.title} ${e.artists.join(" ")} ${e.venue} ${e.city}`.toLowerCase().includes(q));
+  el("within").textContent = `${km} km of Gothenburg: ${shown.length} ${shown.length === 1 ? "gig" : "gigs"}`;
+  el("list").replaceChildren(...shown.map(e => {
+    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
+    a.textContent = e.title;
+    if (/^https?:\/\//.test(e.url)) a.href = e.url;
+    if (e.metal === "maybe") a.className = "maybe";
+    const town = (e.km === 0 || e.city === e.venue ? "" : `, ${e.city}`) + (e.km ? ` (${e.km} km)` : "");
+    s.textContent = `${e.date} · ${e.venue}${town}${e.metal === "maybe" ? " · maybe" : ""} · via ${e.source}`;
+    li.append(a);
+    if (e.added && e.added === lastUpdate) {
+      const tag = document.createElement("span");
+      tag.className = "new";
+      tag.textContent = "new";
+      li.append(tag);
+    }
+    li.append(document.createElement("br"), s);
+    return li;
+  }));
 }
 fetch("events.json").then(r => r.json()).then(d => {
   events = d.events;
@@ -51,5 +56,10 @@ fetch("events.json").then(r => r.json()).then(d => {
   draw();
 }).catch(() => el("info").textContent = "Could not load the list.");
 el("q").oninput = draw;
+try { el("km").value = localStorage.getItem("km") || 25; } catch {}  // storage can be blocked
+el("km").oninput = () => {
+  try { localStorage.setItem("km", el("km").value); } catch {}
+  draw();
+};
 </script>
 </html>

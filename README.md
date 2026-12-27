@@ -1,6 +1,6 @@
 # metal_gbg_concerts
 
-Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
+Upcoming metal gigs within 150 km of Gothenburg, rebuilt daily by GitHub Actions.
 
 **See the list: <https://mlveggo.github.io/metal_gbg_concerts/>**
 
@@ -9,7 +9,9 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
   in a paler italic style.
 - The badge at the top says when the list was last updated, in Swedish time.
 - Gigs first listed on the day of the last update are tagged "new".
-- The search box filters by band or venue. How each site's last update went is at the bottom.
+- The slider sets how far from Gothenburg to look, from 25 to 150 km in a straight line, in steps of
+  25. The browser remembers it. Gigs outside Gothenburg show their town and distance.
+- The search box filters by band, venue or town. How each site's last update went is at the bottom.
 
 ## Updates
 The list is rebuilt every day at 04:17 UTC (05:17 in winter and 06:17 in summer, Swedish time), and
@@ -38,11 +40,17 @@ after every push to `master`. It takes about ten minutes.
 ## Sites
 - Venues: Filmstudion, Got Event (Scandinavium and Ullevi), Monument 031, Musikens Hus,
   Partille Arena, Pustervik and The Abyss.
-- Lists that cover several venues: MetalCentral and spelning.se.
+- Lists that cover several venues: MetalCentral and spelning.se. Gigs outside the Gothenburg area
+  only come from these two. spelning.se has a page for each town, and the ones to read are listed in
+  `gigs/sites/spelning.py`. If some of those pages fail, the other towns are still updated.
 - Not in use, as no key is set: Tickster and Ticketmaster. Tickster hasn't been tried with a real key.
 
-A gig found on several sites is listed once, from the venue's own page if there is one. Cancelled
+A gig found on several sites is listed once, from the venue's own page if there is one. Two gigs
+with the same artist on the same day stay apart if their towns are more than 40 km apart. Cancelled
 gigs are left out.
+
+`gigs/places.py` has the towns within 150 km and their positions. MetalCentral's gigs in other towns
+are left out, so add a town there if one is missing. Denmark isn't covered.
 
 Not included, checked in December 2026:
 - Eventim, Songkick and Bandsintown: their terms forbid automated collection.
