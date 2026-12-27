@@ -4,7 +4,7 @@ import json, re
 from .http import get_json
 
 STRONG = re.compile(r"metal(?!\s*free)|metalcore|deathcore|grindcore|\bdoom\b|\bthrash\b|\bdjent\b", re.I)
-WEAK = re.compile(r"hard ?rock|hardcore|stoner|sludge|\bcrust\b|post-hardcore", re.I)
+WEAK = re.compile(r"h[aå]rd ?rock|hardcore|stoner|sludge|\bcrust\b|post-hardcore", re.I)
 NEAR = re.compile(WEAK.pattern + "|heavy psych|progressive rock|gothic rock", re.I)
 
 # Bands and musicians with this name, in any capitalisation, and their genres.

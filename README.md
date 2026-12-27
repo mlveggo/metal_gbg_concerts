@@ -41,9 +41,9 @@ after every push to `master`. It takes a few minutes.
 
 ## Sites
 - Venues: Filmstudion, Got Event (Scandinavium and Ullevi), Monument 031, Musikens Hus,
-  Partille Arena, Pustervik and The Abyss.
-- Lists that cover several venues: MetalCentral and spelning.se. Gigs outside the Gothenburg area
-  only come from these two. spelning.se has a page for each town, and the ones to read are listed in
+  Partille Arena, Pustervik and The Abyss, and Folkets Park in Huskvarna.
+- Lists that cover several venues: MetalCentral and spelning.se. Most gigs outside the Gothenburg
+  area come from these two. spelning.se has a page for each town, and the ones to read are listed in
   `gigs/sites/spelning.py`. If some of those pages fail, the other towns are still updated.
 - Not in use, as no key is set: Tickster and Ticketmaster. Tickster hasn't been tried with a real key.
 
