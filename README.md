@@ -2,6 +2,23 @@
 
 Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
+**See the list: <https://mlveggo.github.io/metal_gbg_concerts/>**
+
+## The page
+- Metal gigs and maybes are listed together, by date. Maybes, such as hard rock, have their titles
+  in a paler italic style.
+- The badge at the top says when the list was last updated, in Swedish time.
+- Gigs first listed on the day of the last update are tagged "new".
+- The search box filters by band or venue. How each site's last update went is at the bottom.
+
+## Updates
+The list is rebuilt every day at 04:17 UTC (05:17 in winter and 06:17 in summer, Swedish time), and
+after every push to `master`. It takes about ten minutes.
+
+- If a site can't be read, its gigs from the published list are kept, and the page says so.
+- If the published list can't be read, the build stops and the page stays as it was.
+- Lookups that fail are tried again in the next build, so a gig can turn up or change a day late.
+
 ## Setup
 1. Settings → Pages → Source: **GitHub Actions**.
 2. Settings → Secrets and variables → Actions: `TICKSTER_API_KEY` (from
@@ -10,11 +27,30 @@ Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
 ## Tuning
 - A gig is metal if its title or description says so, or if the artist's tags on MusicBrainz do.
-  Weaker signs, such as hard rock, make it a maybe. A maybe becomes metal if Wikidata lists the
-  artist as metal. Neither service needs a key.
-- `overrides.json`: `{"Band name": true}` forces metal, `false` hides.
+- Weaker signs, such as hard rock, stoner or hardcore, make it a maybe. So does being listed by
+  MetalCentral or spelning.se.
+- Wikidata then settles the maybes. If it lists any of the artists as metal, the gig is metal. If
+  fewer than one in seven of the headliner's genres are near metal, the gig is left out. A headliner
+  it doesn't know stays a maybe.
+- MusicBrainz and Wikidata don't need a key. The words that count are at the top of `gigs/classify.py`.
+- `overrides.json`: `{"Band name": true}` forces metal, `"maybe"` keeps it as a maybe, `false` hides.
 
 ## Sites
+- Venues: Filmstudion, Got Event (Scandinavium and Ullevi), Monument 031, Musikens Hus,
+  Partille Arena, Pustervik and The Abyss.
+- Lists that cover several venues: MetalCentral and spelning.se.
+- Not in use, as no key is set: Tickster and Ticketmaster. Tickster hasn't been tried with a real key.
+
+A gig found on several sites is listed once, from the venue's own page if there is one. Cancelled
+gigs are left out.
+
+Not included, checked in December 2026:
+- Eventim, Songkick and Bandsintown: their terms forbid automated collection.
+- concerts-metal.com: asks for human verification.
+- Kulturlagret: its calendar refuses automated requests. Gigs it sells through Tickster should be
+  included when there is a Tickster key.
+
+### Adding a site
 One file per site in `gigs/sites/`, picked up automatically. Add a file to add a site,
 delete it (and its fixtures) to remove one. See `gigs/sites/__init__.py` for the interface.
 
@@ -29,16 +65,8 @@ changing its layout; the daily run does that, by warning when a site returns no 
 `--save` is for sites that are web pages. The ones that use an API (Got Event, Partille Arena,
 Tickster, Ticketmaster) are tested with small samples in `tests/test_gigs.py`.
 
-A gig found on several sites is listed once, from the venue's own page if there is one.
-MetalCentral and spelning.se cover venues without a file of their own, and their lists also
-help recognise metal: what they list is at least a maybe.
-
-Left out, checked in December 2026:
-- Eventim, Songkick and Bandsintown: their terms forbid automated collection.
-- concerts-metal.com: asks for human verification.
-- Kulturlagret: its calendar refuses automated requests. Gigs it sells through Tickster should be
-  included when there is a Tickster key.
-
 ## Local
+Needs Python 3.13. On Windows the build also needs time zone data: `python -m pip install tzdata`.
+
     python -m unittest discover -s tests -t .
     python -m gigs.build && python -m http.server -d site

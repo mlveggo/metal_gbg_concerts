@@ -29,6 +29,6 @@ def parse(html):
             "venue": venue,
             "city": city,
             "url": URL,
-            "text": "hard rock",  # so at least a maybe, as not everything listed is metal
+            "text": "hard rock",  # so a maybe, as not everything listed is metal
         })
     return events

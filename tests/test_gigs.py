@@ -26,6 +26,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["power metal"]), "yes")
         self.assertEqual(self.check(event(["A"], text="hard rock"), genres=["hard rock"]), "maybe")
         self.assertEqual(self.check(event(["A"], text="indie"), genres=["power metal"]), "no")
+        self.assertEqual(self.check(event(["A"]), overrides={"a": "maybe"}), "maybe")
+
+    def test_too_far_from_metal(self):
+        def check(*genres):
+            known = dict(zip("AB", genres))
+            return classify(event(list(known), text="hard rock"), {}, {},
+                            lookup=lambda a, c: [], genres=lambda a, c: known[a])
+        self.assertEqual(check(["pop-punk"]), "no")
+        self.assertEqual(check(["pop rock"] * 8 + ["hard rock"]), "no")
+        self.assertEqual(check(["blues rock"] * 5 + ["hard rock"]), "maybe")
+        self.assertEqual(check(["progressive rock"]), "maybe")
+        self.assertEqual(check([]), "maybe")
+        self.assertEqual(check([], ["pop rock"]), "maybe")  # nothing known about the headliner
+        self.assertEqual(check(["pop rock"], []), "no")
+        self.assertEqual(check(["hard rock"], ["pop rock"] * 7), "maybe")  # only the headliner counts
+        self.assertEqual(check(["pop rock"], ["hard rock"]), "no")
+        self.assertEqual(check(["pop rock"], ["doom metal"]), "yes")
 
     def test_wikidata(self):
         def row(name, genre):
