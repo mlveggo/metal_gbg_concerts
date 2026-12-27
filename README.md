@@ -15,11 +15,11 @@ Upcoming metal gigs within 150 km of Gothenburg, rebuilt daily by GitHub Actions
 
 ## Updates
 The list is rebuilt every day at 04:17 UTC (05:17 in winter and 06:17 in summer, Swedish time), and
-after every push to `master`. It takes about ten minutes.
+after every push to `master`. It takes a few minutes.
 
 - If a site can't be read, its gigs from the published list are kept, and the page says so.
 - If the published list can't be read, the build stops and the page stays as it was.
-- Lookups that fail are tried again in the next build, so a gig can turn up or change a day late.
+- Lookups that fail are tried again in the next build, so a maybe can become metal, or go, a day late.
 
 ## Setup
 1. Settings → Pages → Source: **GitHub Actions**.
@@ -28,13 +28,15 @@ after every push to `master`. It takes about ten minutes.
 3. Actions → *Scrape and deploy* → Run workflow.
 
 ## Tuning
-- A gig is metal if its title or description says so, or if the artist's tags on MusicBrainz do.
+- A gig is metal if its title or description says so.
 - Weaker signs, such as hard rock, stoner or hardcore, make it a maybe. So does being listed by
   MetalCentral or spelning.se.
 - Wikidata then settles the maybes. If it lists any of the artists as metal, the gig is metal. If
   fewer than one in seven of the headliner's genres are near metal, the gig is left out. A headliner
   it doesn't know stays a maybe.
-- MusicBrainz and Wikidata don't need a key. The words that count are at the top of `gigs/classify.py`.
+- Other gigs are left out. A metal band is missed if none of the sites mention its genre, so add it to
+  `overrides.json`.
+- Wikidata doesn't need a key. The words that count are at the top of `gigs/classify.py`.
 - `overrides.json`: `{"Band name": true}` forces metal, `"maybe"` keeps it as a maybe, `false` hides.
 
 ## Sites

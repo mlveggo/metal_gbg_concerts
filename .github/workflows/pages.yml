@@ -25,8 +25,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .cache
-          key: tags-${{ github.run_id }}
-          restore-keys: tags-
+          key: genres-${{ github.run_id }}
+          restore-keys: genres-
       - run: python -m unittest discover -s tests -t .
       - run: python -m gigs.build
         env:

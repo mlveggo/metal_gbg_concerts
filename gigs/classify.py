@@ -7,17 +7,6 @@ STRONG = re.compile(r"metal(?!\s*free)|metalcore|deathcore|grindcore|\bdoom\b|\b
 WEAK = re.compile(r"hard ?rock|hardcore|stoner|sludge|\bcrust\b|post-hardcore", re.I)
 NEAR = re.compile(WEAK.pattern + "|heavy psych|progressive rock|gothic rock", re.I)
 
-
-def musicbrainz_tags(artist):
-    name = artist.replace("\\", " ").replace('"', " ")
-    data = get_json("https://musicbrainz.org/ws/2/artist",
-                    {"query": f'artist:"{name}"', "fmt": "json", "limit": 1}, pause=1.1)
-    for a in data.get("artists", [])[:1]:
-        if a.get("name", "").casefold() == artist.casefold():
-            return [t["name"] for t in a.get("tags", []) if t.get("count", 0) > 0]
-    return []
-
-
 # Bands and musicians with this name, in any capitalisation, and their genres.
 _WIKIDATA = """SELECT DISTINCT ?name ?genre WHERE {
   VALUES ?search { %s }
@@ -44,24 +33,18 @@ def wikidata_genres(artist):
                    if _plain(row["name"]["value"]) == _plain(artist)})
 
 
-def cached(fetch, prefix=""):
-    def lookup(artist, cache):
-        key = prefix + artist.casefold()
-        if key not in cache:
-            try:
-                cache[key] = fetch(artist)
-            except Exception as e:  # not cached, so the next run retries
-                print(f"  {fetch.__name__} failed for {artist}: {e}")
-                return []
-        return cache[key]
-    return lookup
+def genres_for(artist, cache):
+    key = artist.casefold()
+    if key not in cache:
+        try:
+            cache[key] = wikidata_genres(artist)
+        except Exception as e:  # not cached, so the next run retries
+            print(f"  no genres for {artist}: {e}")
+            return []
+    return cache[key]
 
 
-tags_for = cached(musicbrainz_tags)
-genres_for = cached(wikidata_genres, "wikidata:")
-
-
-def classify(event, overrides, cache, lookup=tags_for, genres=genres_for):
+def classify(event, overrides, cache, genres=genres_for):
     override = {k.casefold(): v for k, v in overrides.items()}
     verdicts = [override[a.casefold()] for a in event["artists"] if a.casefold() in override]
     if verdicts:
@@ -69,15 +52,7 @@ def classify(event, overrides, cache, lookup=tags_for, genres=genres_for):
     text = event["title"] + " " + event["text"]
     if STRONG.search(text):
         return "yes"
-    weak = bool(WEAK.search(text))
-    for artist in event["artists"]:
-        tags = lookup(artist, cache)[:8]
-        # Two metal tags, or a metal top tag, so one stray tag is not enough.
-        hits = [i for i, t in enumerate(tags) if STRONG.search(t)]
-        if len(hits) >= 2 or (hits and hits[0] == 0):
-            return "yes"
-        weak = weak or bool(hits) or any(WEAK.search(t) for t in tags)
-    if not weak:
+    if not WEAK.search(text):
         return "no"
     # Only for a maybe, as an unknown local band can share its name with a metal band.
     known = [genres(artist, cache) for artist in event["artists"]]
