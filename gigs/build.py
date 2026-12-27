@@ -17,6 +17,15 @@ def same_venue(a, b):
     return a.startswith(b) or b.startswith(a)  # Monument, Monument 031
 
 
+def names(event):
+    return [re.sub(r"^the |\W", "", a.casefold()) or a for a in event["artists"]]
+
+
+def share_artist(a, b):
+    """Whether two lists of names have one in common, allowing for typos."""
+    return any(difflib.get_close_matches(n, b, 1, 0.9) for n in a)
+
+
 def dedupe(events, aggregated=()):
     """Merge events that share a date and an artist, allowing for typos.
 
@@ -25,18 +34,28 @@ def dedupe(events, aggregated=()):
     """
     by_date = {}
     for i, e in enumerate([*events, *aggregated]):
-        names = [re.sub(r"^the |\W", "", a.casefold()) or a for a in e["artists"]]
+        e_names = names(e)
         for kept, kept_names in by_date.setdefault(e["date"], []):
-            if any(difflib.get_close_matches(n, kept_names, 1, 0.9) for n in names):
+            if share_artist(e_names, kept_names):
                 kept["text"] += " " + e["text"]
-                kept_names += names
+                kept_names += e_names
                 break
         else:
             covered = i >= len(events) and any(
                 o["date"] == e["date"] and same_venue(o["venue"], e["venue"]) for o in events)
             if not covered:
-                by_date[e["date"]].append((dict(e), names))
+                by_date[e["date"]].append((dict(e), e_names))
     return sorted((e for day in by_date.values() for e, _ in day), key=lambda e: (e["date"], e["title"]))
+
+
+def set_added(events, previous, today):
+    """Note the date each gig was first listed. The page tags those from the day of the last update."""
+    for e in events:
+        old = [p for p in previous if p["date"] == e["date"] and share_artist(names(e), names(p))]
+        if old:
+            e["added"] = old[0].get("added", "")
+        else:  # without a previous list there is no telling what is new
+            e["added"] = today if previous else ""
 
 
 def main():
@@ -48,7 +67,8 @@ def main():
     except Exception:
         previous = []
 
-    today = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm")).date().isoformat()
+    now = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Stockholm"))
+    today = now.date().isoformat()
     own, aggregated, status = [], [], {}
     for site in filter(is_enabled, load_sites().values()):
         name = site.NAME
@@ -71,11 +91,12 @@ def main():
         verdict = classify(e, overrides, cache)
         if verdict != "no":
             out.append({**e, "metal": verdict, "text": ""})
+    set_added(out, previous, today)
 
     cache_file.parent.mkdir(exist_ok=True)
     cache_file.write_text(json.dumps(cache, ensure_ascii=False), "utf-8")
     (ROOT / "site" / "events.json").write_text(json.dumps(
-        {"updated": today, "sources": status, "events": out}, ensure_ascii=False, indent=1), "utf-8")
+        {"updated": now.isoformat(timespec="minutes"), "sources": status, "events": out}, ensure_ascii=False, indent=1), "utf-8")
     print(status, f"-> {len(out)} metal or maybe")
 
 

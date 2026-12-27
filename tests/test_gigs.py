@@ -2,7 +2,7 @@ import datetime, pathlib, tempfile, unittest
 from unittest import mock
 
 from gigs import check, dates, jsonld
-from gigs.build import dedupe
+from gigs.build import dedupe, set_added
 from gigs.classify import classify, genres_for, wikidata_genres
 from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
                         ticketmaster, tickster, validate)
@@ -169,6 +169,15 @@ class Tests(unittest.TestCase):
         self.assertEqual([e["artists"] for e in merged], [["Stratovarious", "X"], ["Y"], ["Z"], ["Q"]])
         self.assertIn("metal", merged[0]["text"])
         self.assertEqual(own[0]["text"], "")
+
+    def test_added(self):
+        previous = [{**event(["The A", "B"]), "added": "2026-12-20"}, event(["C"]),
+                    {**event(["D"]), "date": "2027-01-02", "added": "2026-12-20"}]
+        events = [event(["A"]), event(["C"]), event(["D"])]  # D is on another day now
+        set_added(events, previous, "2026-12-27")
+        self.assertEqual([e["added"] for e in events], ["2026-12-20", "", "2026-12-27"])
+        set_added(events, [], "2026-12-27")
+        self.assertEqual([e["added"] for e in events], ["", "", ""])
 
 
 if __name__ == "__main__":
