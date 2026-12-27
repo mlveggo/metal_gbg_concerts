@@ -1,0 +1,40 @@
+[
+ {
+  "date": "2027-01-29",
+  "title": "Svart Ridå + Support: Clutter",
+  "artists": [
+   "Svart Ridå",
+   "Clutter"
+  ],
+  "venue": "Folkets Park",
+  "city": "Huskvarna",
+  "url": "https://huskvarnafolketspark.se/kalender/svart-rida/",
+  "text": "",
+  "cancelled": false
+ },
+ {
+  "date": "2027-02-26",
+  "title": "Sabaton + support: Hulkoff",
+  "artists": [
+   "Sabaton",
+   "Hulkoff"
+  ],
+  "venue": "Elmia",
+  "city": "Jönköping",
+  "url": "https://huskvarnafolketspark.se/kalender/sabaton-support-hulkoff-2027/",
+  "text": "",
+  "cancelled": false
+ },
+ {
+  "date": "2027-08-02",
+  "title": "TOTO – 50 Anniversary Tour",
+  "artists": [
+   "TOTO"
+  ],
+  "venue": "Folkets Park",
+  "city": "Huskvarna",
+  "url": "https://huskvarnafolketspark.se/kalender/toto-50-anniversary-tour/",
+  "text": "",
+  "cancelled": false
+ }
+]

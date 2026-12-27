@@ -5,7 +5,7 @@ from gigs import build, check, dates, jsonld
 from gigs.build import dedupe, set_added
 from gigs.classify import classify, genres_for, wikidata_genres
 from gigs.places import TOWNS, close, distance
-from gigs.sites import (PartlyFailed, fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
+from gigs.sites import (PartlyFailed, fetch_site, filmstudion, gotevent, huskvarna, partille_arena, spelning, the_abyss,
                         ticketmaster, tickster, validate)
 from gigs.text import split_artists, split_bill
 
@@ -22,6 +22,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(check("Doom night", overrides={"a": False}), "no")
         self.assertEqual(check("hard rock", ["power metal"]), "yes")
         self.assertEqual(check("hard rock", ["hard rock"]), "maybe")
+        self.assertEqual(check("svensk hårdrock"), "maybe")
         self.assertEqual(check("indie", ["power metal"]), "no")  # shares its name with a metal band
         self.assertEqual(check(""), "no")
         self.assertEqual(check("", overrides={"a": "maybe"}), "maybe")
@@ -106,6 +107,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(the_abyss.describe(
             '<div class="detail-content content-page"><p>Doom <b>&amp;</b> gloom</p></div>'
             '<aside class="related">Metal</aside>'), "Doom & gloom")
+        self.assertEqual(huskvarna.describe(
+            '<div class="prose pb-6"><div>Doom</div></div><div class="prose">Gloom</div><section>Metal'), "Doom Gloom")
         self.assertEqual(filmstudion.describe(
             '<div class="coco-belt"><p>Doom</p></div><div class="coco-page__footer"><div class="coco-belt">Metal'), "Doom")
 
