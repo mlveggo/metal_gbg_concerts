@@ -40,6 +40,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(check([]), "maybe")
         self.assertEqual(check([], ["pop rock"]), "maybe")  # nothing known about the headliner
         self.assertEqual(check(["pop rock"], []), "no")
+        self.assertEqual(check(["hard rock"], ["pop rock"] * 7), "maybe")  # only the headliner counts
+        self.assertEqual(check(["pop rock"], ["hard rock"]), "no")
         self.assertEqual(check(["pop rock"], ["doom metal"]), "yes")
 
     def test_wikidata(self):

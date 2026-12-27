@@ -83,7 +83,7 @@ def classify(event, overrides, cache, lookup=tags_for, genres=genres_for):
     known = [genres(artist, cache) for artist in event["artists"]]
     if any(STRONG.search(g) for found in known for g in found):
         return "yes"
-    # Too far from metal if hardly any genre is near it: Bryan Adams has 1 in 9, ZZ Top 1 in 6.
-    # An unknown headliner stays a maybe.
-    near = [bool(NEAR.search(g)) for found in known for g in found]
-    return "no" if known[0] and sum(near) * 7 < len(near) else "maybe"
+    # Too far from metal if hardly any of the headliner's genres are near it: Bryan Adams has
+    # 1 in 9, ZZ Top 1 in 6. An unknown headliner stays a maybe.
+    near = [bool(NEAR.search(g)) for g in known[0]]
+    return "no" if sum(near) * 7 < len(near) else "maybe"
