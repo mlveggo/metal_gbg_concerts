@@ -2,6 +2,8 @@
 
 Upcoming metal gigs in the Gothenburg area, rebuilt daily by GitHub Actions.
 
+**See the list: <https://mlveggo.github.io/metal_gbg_concerts/>**
+
 ## Setup
 1. Settings → Pages → Source: **GitHub Actions**.
 2. Settings → Secrets and variables → Actions: `TICKSTER_API_KEY` (from
