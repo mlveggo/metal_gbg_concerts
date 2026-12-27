@@ -4,7 +4,7 @@ import html, re
 _SEPARATOR = re.compile(r"\s+\+\s*|\s*\+\s+|\s+(?:[|/x×]|feat\.?)\s+", re.I)
 _SUPPORT = re.compile(r"^(?:special guests?|support)\b\s*:?\s*", re.I)
 # Tour name, venue, "slutsålt", country, date or "@ venue". Musicals keep theirs: "Viking" is also a band.
-_SUFFIX = re.compile(r"\s+[-–]\s(?!.*\bmusical\b).*|\s*\([^)]*\)$|\s+\d+/\d+$|(?<=\S)\s*@.*", re.I)
+_SUFFIX = re.compile(r"\s+[-–]\s(?!.*\bmusical\b).*|(?:\s*\([^)]*\)|\s+\d+/\d+)*(?:(?<=\S)\s*@.*|$)", re.I)
 
 
 def clean(markup):

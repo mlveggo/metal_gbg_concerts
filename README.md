@@ -42,7 +42,7 @@ after every push to `master`. It takes about ten minutes.
   Partille Arena, Pustervik and The Abyss.
 - Lists that cover several venues: MetalCentral and spelning.se. Gigs outside the Gothenburg area
   only come from these two. spelning.se has a page for each town, and the ones to read are listed in
-  `gigs/sites/spelning.py`.
+  `gigs/sites/spelning.py`. If some of those pages fail, the other towns are still updated.
 - Not in use, as no key is set: Tickster and Ticketmaster. Tickster hasn't been tried with a real key.
 
 A gig found on several sites is listed once, from the venue's own page if there is one. Two gigs

@@ -3,7 +3,7 @@ import datetime, difflib, json, pathlib, re, zoneinfo
 from .classify import classify
 from .http import get_json
 from .places import close, distance
-from .sites import fetch_site, is_enabled, load_sites
+from .sites import PartlyFailed, fetch_site, is_enabled, load_sites
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PREVIOUS = "https://mlveggo.github.io/metal_gbg_concerts/events.json"
@@ -61,6 +61,19 @@ def set_added(events, previous, today):
             e["added"] = today
 
 
+def keep(previous, name):
+    """The published gigs of a site that failed."""
+    # Their text is gone, so stand in for it to get the same verdict again.
+    return [{**p, "text": "metal" if p["metal"] == "yes" else "hard rock"}
+            for p in previous if p.get("source") == name]
+
+
+def on_page_of(event, towns, all_towns):
+    """Whether a gig can be from the page of one of these towns, which has those of smaller towns nearby too."""
+    city = event["city"]
+    return city in towns or city not in all_towns and any(close(city, t) for t in towns)
+
+
 def main():
     overrides = load(ROOT / "overrides.json", {})
     cache_file = ROOT / ".cache" / "tags.json"
@@ -77,10 +90,13 @@ def main():
         try:
             found = fetch_site(site)
             status[name] = f"ok ({len(found)})"
+        except PartlyFailed as e:
+            kept = [p for p in keep(previous, name) if on_page_of(p, e.towns, site.URLS)]
+            found = e.events + kept
+            status[name] = f"ok ({len(e.events)}), {', '.join(e.towns)} failed, kept {len(kept)}"
+            print(f"::warning title={name}::{e}")
         except Exception as e:
-            # Their text is gone, so stand in for it to get the same verdict again.
-            found = [{**p, "text": "metal" if p["metal"] == "yes" else "hard rock"}
-                     for p in previous if p.get("source") == name]
+            found = keep(previous, name)
             status[name] = f"failed, kept {len(found)}"
             print(f"::warning title={name}::{e}")
         events = aggregated if getattr(site, "AGGREGATOR", False) else own

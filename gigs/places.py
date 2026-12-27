@@ -43,6 +43,7 @@ TOWNS = {
     "Munkedal": (58.48, 11.70),
     "Hunnebostrand": (58.44, 11.30),
     "Falkenberg": (56.90, 12.50),
+    "Brålanda": (58.56, 12.35),
     "Gislaved": (57.30, 13.56),
     "Falköping": (58.17, 13.56),
     "Hyltebruk": (57.00, 13.24),

@@ -5,7 +5,7 @@ from gigs import build, check, dates, jsonld
 from gigs.build import dedupe, set_added
 from gigs.classify import classify, genres_for, wikidata_genres
 from gigs.places import TOWNS, close, distance
-from gigs.sites import (fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
+from gigs.sites import (PartlyFailed, fetch_site, filmstudion, gotevent, partille_arena, spelning, the_abyss,
                         ticketmaster, tickster, validate)
 from gigs.text import split_artists, split_bill
 
@@ -122,19 +122,64 @@ class Tests(unittest.TestCase):
               mock.patch("builtins.print"), mock.patch("gigs.sites.download", side_effect=pages.__getitem__)):
             self.assertEqual([e["text"] for e in fetch_site(the_abyss)], ["", "Doom", ""])
 
-        def page(day, link, town="Göteborg"):
-            return (f'<title>Metal i {town}</title><span class="inline-block x">{day}</span><a href="/konsert/a"><span class="truncate font-medium">'
-                    f'A</span><span class="min-w-0 truncate">V</span></a>{link}')
-        boras = "https://www.spelning.se/boras/metal"
-        self.assertIn(boras, spelning.URLS)
-        self.assertEqual(spelning.URLS[-1], spelning.URL)
-        pages = {boras: page("sön 10 jan", "", "Borås"), spelning.URL: page("fre 8 jan", '<a href="/goteborg/metal?page=2" rel="next">'),
-                 spelning.URL + "?page=2": page("lör 9 jan", '<a href="/goteborg/metal" rel="prev">', "Göteborg (sida 2)")}
+    def fetch_towns(self, pages, towns):
         with (mock.patch("gigs.dates.today", return_value=datetime.date(2026, 12, 26)), mock.patch("time.sleep"),
-              mock.patch.object(spelning, "URLS", [boras, spelning.URL]),
-              mock.patch("gigs.sites.download", side_effect=pages.__getitem__)):
-            self.assertEqual([(e["date"], e["city"]) for e in fetch_site(spelning)],
-                             [("2027-01-10", "Borås"), ("2027-01-08", "Göteborg"), ("2027-01-09", "Göteborg")])
+              mock.patch.object(spelning, "URLS", {t: spelning.URLS[t] for t in towns}),
+              mock.patch("gigs.sites.download", side_effect=lambda url: pages[url])):
+            return fetch_site(spelning)
+
+    def test_towns(self):
+        def page(town, day, venue="V", more="", link=""):
+            return (f'<title>Metal i {town}</title><span class="inline-block x">{day}</span><a href="/konsert/a">'
+                    f'<span class="truncate font-medium">A</span><span class="min-w-0 truncate">{venue}</span>{more}</a>{link}')
+        goteborg, boras, varberg = (spelning.URLS[t] for t in ("Göteborg", "Borås", "Varberg"))
+        self.assertEqual(goteborg, "https://www.spelning.se/goteborg/metal")
+        self.assertEqual(boras, "https://www.spelning.se/boras/metal")
+        pages = {
+            goteborg: page("Göteborg", "fre 8 jan", link='<a href="/goteborg/metal?page=2" rel="next">'),
+            goteborg + "?page=2": page("Göteborg (sida 2)", "lör 9 jan", more='<!----> <span class="shrink-0">, Mölndal</span>',
+                                       link='<a href="/goteborg/metal" rel="prev">'),
+            boras: page("Borås", "sön 10 jan"),
+            varberg: page("Varberg", "sön 10 jan", venue="Veddige")  # the venue isn't known
+            + page("Varberg", "mån 11 jan", more='<span class="shrink-0">, Småby</span>'),
+        }
+        towns = ["Göteborg", "Borås", "Varberg"]
+        events = [("2027-01-08", "Göteborg"), ("2027-01-09", "Mölndal"), ("2027-01-10", "Borås"), ("2027-01-10", "Veddige"),
+                  ("2027-01-11", "Varberg")]
+        found = self.fetch_towns(pages, towns)
+        self.assertEqual([(e["date"], e["city"]) for e in found], events)
+        self.assertEqual(found[-1]["venue"], "V, Småby")
+
+        # The second page of Gothenburg fails, so its first one isn't enough either.
+        del pages[goteborg + "?page=2"]
+        with self.assertRaises(PartlyFailed) as failure:
+            self.fetch_towns(pages, towns)
+        self.assertEqual([(e["date"], e["city"]) for e in failure.exception.events], events[2:])
+        self.assertEqual(failure.exception.towns, ["Göteborg"])
+
+        for few in ({}, {varberg: pages[varberg]}):  # three failures are taken as all of them
+            with self.assertRaises(RuntimeError):
+                self.fetch_towns(few, ["Göteborg", "Borås", "Halmstad", "Varberg"])
+
+    def test_build_keeps_the_gigs_of_failed_towns(self):
+        def gig(name, city, **more):
+            return {**event([name], title=name, city=city), "date": "9999-01-01", **more}
+        previous = [gig(n, c, source=s, metal="yes") for n, c, s in (
+            ("Old", "Göteborg", "spelning.se"), ("Old nearby", "Mölndal", "spelning.se"), ("Gone", "Borås", "spelning.se"),
+            ("Gone too", "Kungälv", "spelning.se"), ("Other site", "Göteborg", "Elsewhere"))]
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "site").mkdir()
+            with (mock.patch.object(build, "ROOT", root), mock.patch("builtins.print"),
+                  mock.patch.object(build, "get_json", return_value={"events": previous}),
+                  mock.patch.object(build, "load_sites", return_value={"spelning": spelning}),
+                  mock.patch.object(build, "classify", return_value="yes"),
+                  mock.patch.object(build, "fetch_site", side_effect=PartlyFailed(
+                      [gig("New", "Borås")], {"Göteborg": OSError("timed out")}))):
+                build.main()
+            output = json.loads((root / "site" / "events.json").read_text("utf-8"))
+        self.assertEqual({e["title"] for e in output["events"]}, {"New", "Old", "Old nearby"})
+        self.assertEqual(output["sources"], {"spelning.se": "ok (1), Göteborg failed, kept 2"})
 
     def test_save_replaces_the_whole_fixture(self):
         row = ('<a class="event-open" href="https://x/a"><time datetime="2027-01-01"></time><h3>A</h3></a>')
@@ -159,6 +204,8 @@ class Tests(unittest.TestCase):
             "A – The Big Tour": ["A"],
             'Tim "Ripper" Owens @ Klubb HADES': ['Tim "Ripper" Owens'],
             "A + Riket@klubb dissonans": ["A", "Riket"],
+            "A (UK) @ Venue + B 4/2 @ Venue": ["A", "B"],
+            "A (UK) 4/2": ["A"],
             "Viking - A Live Action Musical": ["Viking - A Live Action Musical"],
             "The Abyss Festival (19–20 feb)": ["The Abyss Festival"],
             "": [""],
